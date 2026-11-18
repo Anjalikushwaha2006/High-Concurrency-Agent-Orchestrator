@@ -31,10 +31,12 @@ public class AgentTaskService {
                         String threadName =
                                 Thread.currentThread().toString();
 
-                        System.out.println(
-                                "Agent " + agentId +
-                                " started on " + threadName
-                        );
+                      if (agentId <= 10) {
+    System.out.println(
+            "Agent " + agentId +
+            " started on " + threadName
+    );
+}
 
                         try {
                             Thread.sleep(2000);

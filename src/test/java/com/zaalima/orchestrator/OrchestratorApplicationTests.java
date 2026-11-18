@@ -22,19 +22,21 @@ class OrchestratorApplicationTests {
     void contextLoads() {
     }
 
-    @Test
-    void shouldExecute100AgentsUsingVirtualThreads() {
 
-        List<String> results = agentTaskService.executeAgents(100);
+@Test
+void shouldExecute10000AgentsUsingVirtualThreads() {
 
-        assertEquals(100, results.size());
+    List<String> results = agentTaskService.executeAgents(10000);
 
-        for (String result : results) {
-            assertTrue(result.contains("Virtual Thread: true"));
-        }
+    assertEquals(10000, results.size());
 
-        System.out.println(
-                "Successfully executed 100 agents using virtual threads!"
-        );
+    for (String result : results) {
+        assertTrue(result.contains("Virtual Thread: true"));
     }
+
+    System.out.println(
+            "Successfully executed 10000 agents using virtual threads!"
+    );
+}
+
 }
