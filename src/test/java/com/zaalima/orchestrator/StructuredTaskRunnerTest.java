@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.Test;
 
@@ -28,13 +30,29 @@ class StructuredTaskRunnerTest {
 
     @Test
     void oneFailureCancelsOthers() {
+        CountDownLatch slowStarted = new CountDownLatch(1);
+        AtomicBoolean slowCancelled = new AtomicBoolean(false);
+
         List<Callable<String>> tasks = List.of(
-                () -> { throw new IllegalStateException("boom"); },
-                () -> { Thread.sleep(5000); return "late"; });
+                () -> {
+                    slowStarted.await();
+                    throw new IllegalStateException("boom");
+                },
+                () -> {
+                    slowStarted.countDown();
+                    try {
+                        Thread.sleep(5000);
+                    } catch (InterruptedException e) {
+                        slowCancelled.set(true);
+                        throw e;
+                    }
+                    return "late";
+                });
 
         Exception ex = assertThrows(Exception.class,
                 () -> runner.runAll(tasks, Duration.ofSeconds(10)));
         assertTrue(hasCause(ex, IllegalStateException.class));
+        assertTrue(slowCancelled.get(), "slow task should be cancelled when the other fails");
     }
 
     @Test
@@ -46,9 +64,26 @@ class StructuredTaskRunnerTest {
 
     @Test
     void firstSuccessWins() throws Exception {
+        CountDownLatch slowStarted = new CountDownLatch(1);
+        AtomicBoolean slowCancelled = new AtomicBoolean(false);
+
         List<Callable<String>> tasks = List.of(
-                () -> { Thread.sleep(3000); return "slow"; },
-                () -> "fast");
+                () -> {
+                    slowStarted.countDown();
+                    try {
+                        Thread.sleep(5000);
+                    } catch (InterruptedException e) {
+                        slowCancelled.set(true);
+                        throw e;
+                    }
+                    return "slow";
+                },
+                () -> {
+                    slowStarted.await();
+                    return "fast";
+                });
+
         assertEquals("fast", runner.runFirst(tasks, Duration.ofSeconds(5)));
+        assertTrue(slowCancelled.get(), "slow task should be cancelled after first success");
     }
 }
