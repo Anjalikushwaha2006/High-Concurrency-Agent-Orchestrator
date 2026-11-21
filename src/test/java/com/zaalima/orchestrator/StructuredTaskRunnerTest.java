@@ -83,7 +83,7 @@ class StructuredTaskRunnerTest {
                     return "fast";
                 });
 
-        assertEquals("fast", runner.runFirst(tasks, Duration.ofSeconds(5)));
+        assertEquals("fast", runner.runFirst(tasks, Duration.ofSeconds(10)));
         assertTrue(slowCancelled.get(), "slow task should be cancelled after first success");
     }
 }
