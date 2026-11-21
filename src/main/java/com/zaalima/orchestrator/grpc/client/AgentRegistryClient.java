@@ -10,7 +10,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Small client library an agent (or a test) uses to talk to the orchestrator over gRPC.
- * Adds the registration key to every call and a deadline so calls can never hang forever.
+ * Adds the registration key to every call (if one is given) and a deadline so calls can never hang forever.
+ * close() shuts the channel down, so always close the client when you are done.
  */
 public class AgentRegistryClient implements AutoCloseable {
 
@@ -26,12 +27,16 @@ public class AgentRegistryClient implements AutoCloseable {
         this(ManagedChannelBuilder.forAddress(host, port).usePlaintext().build(), registrationKey);
     }
 
+    /** A null or blank key sends NO key header at all (used to test the "missing key" case). */
     public AgentRegistryClient(ManagedChannel channel, String registrationKey) {
         this.channel = channel;
-        Metadata headers = new Metadata();
-        headers.put(KEY, registrationKey);
-        this.stub = AgentRegistryGrpc.newBlockingStub(channel)
-                .withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers));
+        AgentRegistryGrpc.AgentRegistryBlockingStub s = AgentRegistryGrpc.newBlockingStub(channel);
+        if (registrationKey != null && !registrationKey.isBlank()) {
+            Metadata headers = new Metadata();
+            headers.put(KEY, registrationKey);
+            s = s.withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers));
+        }
+        this.stub = s;
     }
 
     public RegisterResponse register(String name, String endpoint, List<String> capabilities) {
@@ -59,7 +64,9 @@ public class AgentRegistryClient implements AutoCloseable {
     public void close() {
         channel.shutdown();
         try {
-            if (!channel.awaitTermination(5, TimeUnit.SECONDS)) channel.shutdownNow();
+            if (!channel.awaitTermination(5, TimeUnit.SECONDS)) {
+                channel.shutdownNow();
+            }
         } catch (InterruptedException e) {
             channel.shutdownNow();
             Thread.currentThread().interrupt();

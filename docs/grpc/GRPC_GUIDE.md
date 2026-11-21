@@ -138,3 +138,36 @@ Or run `DemoAgent` from your IDE: it registers, sends heartbeats, and deregister
 - **How does it relate to virtual threads?** The gRPC executor is virtual-thread-per-task, so blocking work doesn't tie up OS threads.
 - **What is metadata?** gRPC's headers; used here for the registration key.
 - **What is a deadline?** A max time for a call; protects against hung connections.
+
+---
+
+## Configuration and security (added after PR review)
+
+| Setting | Environment variable | Default | Meaning |
+|---|---|---|---|
+| `grpc.server.port` | `GRPC_SERVER_PORT` | `9090` | gRPC port. `-1` disables the gRPC server, `0` picks a free port. |
+| `orchestrator.heartbeat-interval-seconds` | – | `15` | Seconds between heartbeats; sent to agents when they register. Must be > 0. |
+| `orchestrator.security.registration-key` | `ORCHESTRATOR_REGISTRATION_KEY` | *(none)* | Shared secret agents send in the `x-registration-key` header. |
+
+**There is no default key.** If the gRPC server is enabled and `ORCHESTRATOR_REGISTRATION_KEY` is empty, the application refuses to start. Never commit a key to the repository.
+
+```bash
+export ORCHESTRATOR_REGISTRATION_KEY='choose-a-long-random-value'
+mvn spring-boot:run
+# in a second terminal:
+export ORCHESTRATOR_REGISTRATION_KEY='choose-a-long-random-value'
+mvn -q exec:java -Dexec.mainClass=com.zaalima.orchestrator.grpc.client.DemoAgent
+```
+
+### One shared agent registry
+REST (`/api/agents`) and gRPC both use `AgentRegistryService`, so an agent registered over one is visible over the other. `SharedRegistryTest` proves it.
+
+### Validation rules
+* Agent name: 1–100 characters.
+* Endpoint: a URL with scheme `http`, `https`, `grpc` or `grpcs` and a host, at most 2048 characters (`EndpointValidator`).
+* Agent id for heartbeat/deregister: non-blank, at most 128 characters.
+* Errors: `INVALID_ARGUMENT` (bad input), `NOT_FOUND` (unknown agent on heartbeat), `UNAUTHENTICATED` (missing/wrong key).
+
+### Integration notes
+* Any `@SpringBootTest` should set `grpc.server.port=-1` (or provide the env var) so tests do not open a port.
+* Two nodes on the same machine need different `GRPC_SERVER_PORT` values.

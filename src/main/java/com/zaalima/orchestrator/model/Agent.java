@@ -1,10 +1,23 @@
 package com.zaalima.orchestrator.model;
 
+import java.time.Instant;
+import java.util.Set;
+
+/**
+ * An agent known to the orchestrator.
+ * The first four fields are the original REST model; endpoint, capabilities and the two
+ * timestamps were added so the gRPC and REST front doors can share ONE registry.
+ */
 public class Agent {
     private String agentId;
     private String agentName;
     private String agentType;
     private String status;
+
+    private volatile String endpoint = "";
+    private volatile Set<String> capabilities = Set.of();
+    private volatile Instant registeredAt;
+    private volatile Instant lastHeartbeat;
 
     public Agent() {
     }
@@ -48,5 +61,36 @@ public class Agent {
     public void setStatus(String status) {
         this.status = status;
     }
-    
+
+    public String getEndpoint() {
+        return endpoint;
+    }
+
+    public void setEndpoint(String endpoint) {
+        this.endpoint = endpoint == null ? "" : endpoint;
+    }
+
+    public Set<String> getCapabilities() {
+        return capabilities;
+    }
+
+    public void setCapabilities(Set<String> capabilities) {
+        this.capabilities = capabilities == null ? Set.of() : Set.copyOf(capabilities);
+    }
+
+    public Instant getRegisteredAt() {
+        return registeredAt;
+    }
+
+    public void setRegisteredAt(Instant registeredAt) {
+        this.registeredAt = registeredAt;
+    }
+
+    public Instant getLastHeartbeat() {
+        return lastHeartbeat;
+    }
+
+    public void setLastHeartbeat(Instant lastHeartbeat) {
+        this.lastHeartbeat = lastHeartbeat;
+    }
 }
