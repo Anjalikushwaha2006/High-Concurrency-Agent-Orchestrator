@@ -1,4 +1,4 @@
-package com.zaalima.orchestrator;
+package com.zaalima.orchestrator.controller;
 
 import com.zaalima.orchestrator.messaging.AgentEventPublisher;
 import org.springframework.http.HttpStatus;

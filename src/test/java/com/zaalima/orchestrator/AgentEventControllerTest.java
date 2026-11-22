@@ -1,6 +1,7 @@
 
 package com.zaalima.orchestrator;
 
+import com.zaalima.orchestrator.controller.AgentEventController;
 import com.zaalima.orchestrator.messaging.AgentEventPublisher;
 import org.junit.jupiter.api.Test;
 

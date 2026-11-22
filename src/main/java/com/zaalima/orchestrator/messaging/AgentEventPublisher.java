@@ -1,10 +1,12 @@
 
 package com.zaalima.orchestrator.messaging;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 public class AgentEventPublisher {
 
@@ -21,6 +23,6 @@ public class AgentEventPublisher {
     public void publishEvent(String event) {
         redisTemplate.convertAndSend(topic.getTopic(), event);
 
-        System.out.println("Published Agent Event: " + event);
+        log.info("Published Agent Event: {}", event);
     }
 }

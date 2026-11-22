@@ -1,10 +1,12 @@
 
 package com.zaalima.orchestrator.messaging;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 public class AgentEventSubscriber implements MessageListener {
 
@@ -12,6 +14,6 @@ public class AgentEventSubscriber implements MessageListener {
     public void onMessage(Message message, byte[] pattern) {
         String event = new String(message.getBody());
 
-        System.out.println("Received Agent Event: " + event);
+        log.info("Received Agent Event: {}", event);
     }
 }
