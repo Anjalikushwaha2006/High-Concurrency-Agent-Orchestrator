@@ -19,8 +19,8 @@ class AgentEventSubscriberTest {
     void shouldReceiveAndProcessMessageFromRedis(CapturedOutput output) {
         // Arrange
         Message message = mock(Message.class);
-        byte[] body = "Agent Started – परीक्षण"
-                .getBytes(StandardCharsets.UTF_8);
+        String event = "Agent Started \u2013 \u092a\u0930\u0940\u0915\u094d\u0937\u0923";
+        byte[] body = event.getBytes(StandardCharsets.UTF_8);
 
         when(message.getBody()).thenReturn(body);
 
@@ -31,8 +31,7 @@ class AgentEventSubscriberTest {
 
         // Assert
         verify(message).getBody();
-
         assertThat(output)
-                .contains("Received Agent Event: Agent Started – परीक्षण");
+                .contains("Received Agent Event: " + event);
     }
 }
