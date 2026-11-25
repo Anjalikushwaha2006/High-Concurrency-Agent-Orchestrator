@@ -1,28 +1,31 @@
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.logging.Logger;
 
 public class VirtualThreadDemo {
 
+    private static final Logger logger = Logger.getLogger(VirtualThreadDemo.class.getName());
+
     public static void main(String[] args) {
 
-        System.out.println("==================================");
-        System.out.println("  AUTONOMOUS AGENT ORCHESTRATOR");
-        System.out.println("  Virtual Threads Demonstration");
-        System.out.println("==================================");
+        logger.info("==================================");
+        logger.info("  AUTONOMOUS AGENT ORCHESTRATOR");
+        logger.info("  Virtual Threads Demonstration");
+        logger.info("==================================");
 
         // Create an executor that uses Virtual Threads
         try (ExecutorService executor =
                      Executors.newVirtualThreadPerTaskExecutor()) {
 
-            // Submit 10 agent tasks
+            // Submit 100 agent tasks
             for (int i = 1; i <= 100; i++) {
 
                 int agentId = i;
 
                 executor.submit(() -> {
 
-                    System.out.println(
+                    logger.info(
                         "Agent " + agentId +
                         " started | Virtual Thread: " +
                         Thread.currentThread().isVirtual()
@@ -32,7 +35,7 @@ public class VirtualThreadDemo {
                         // Simulate an I/O operation
                         Thread.sleep(2000);
 
-                        System.out.println(
+                        logger.info(
                             "Agent " + agentId +
                             " completed successfully!"
                         );
@@ -41,7 +44,7 @@ public class VirtualThreadDemo {
 
                         Thread.currentThread().interrupt();
 
-                        System.out.println(
+                        logger.info(
                             "Agent " + agentId + " was interrupted."
                         );
                     }
@@ -49,8 +52,8 @@ public class VirtualThreadDemo {
             }
         }
 
-        System.out.println("==================================");
-        System.out.println("All agent tasks completed!");
-        System.out.println("==================================");
+        logger.info("==================================");
+        logger.info("All agent tasks completed!");
+        logger.info("==================================");
     }
 }
