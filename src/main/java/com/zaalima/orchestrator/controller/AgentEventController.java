@@ -1,6 +1,8 @@
-package com.zaalima.orchestrator;
+
+package com.zaalima.orchestrator.controller;
 
 import com.zaalima.orchestrator.messaging.AgentEventPublisher;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,9 +27,14 @@ public class AgentEventController {
                     .body("Event must not be empty");
         }
 
-        publisher.publishEvent(event);
-
-        return ResponseEntity.ok("Event published: " + event);
+        try {
+            publisher.publishEvent(event);
+            return ResponseEntity.ok("Event published: " + event);
+        } catch (DataAccessException exception) {
+            return ResponseEntity
+                    .status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body("Redis is currently unavailable. Please try again later.");
+        }
     }
 }
 
