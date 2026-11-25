@@ -48,11 +48,11 @@ public class DemoAgent {
             if (!shuttingDown.compareAndSet(false, true)) {
                 return;                           // already done (hook and main can both call this)
             }
-            heartbeat.interrupt();                // 1) stop heartbeats first ...
-            try {
-                heartbeat.join(Duration.ofSeconds(3));
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+            // 1) stop heartbeats first ... and check that the thread really stopped
+            if (!ThreadStopper.interruptAndWait(heartbeat, Duration.ofSeconds(3))) {
+                System.err.println("Warning: heartbeat thread is still running after 3 seconds "
+                        + "(probably inside a gRPC call). Deregistering and closing the client anyway; "
+                        + "any heartbeat still in flight will fail harmlessly.");
             }
             try {
                 System.out.println("Deregistering...");

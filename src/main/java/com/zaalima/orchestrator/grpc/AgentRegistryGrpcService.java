@@ -3,7 +3,7 @@ package com.zaalima.orchestrator.grpc;
 import com.google.protobuf.Timestamp;
 import com.zaalima.orchestrator.model.Agent;
 import com.zaalima.orchestrator.service.AgentRegistryService;
-import com.zaalima.orchestrator.service.EndpointValidator;
+import com.zaalima.orchestrator.service.DuplicateAgentException;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import java.time.Instant;
@@ -18,9 +18,6 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class AgentRegistryGrpcService extends AgentRegistryGrpc.AgentRegistryImplBase {
-
-    static final int MAX_NAME_LENGTH = 100;
-    static final int MAX_AGENT_ID_LENGTH = 128;
 
     private final AgentRegistryService registry;
     private final int heartbeatIntervalSeconds;
@@ -38,16 +35,17 @@ public class AgentRegistryGrpcService extends AgentRegistryGrpc.AgentRegistryImp
 
     @Override
     public void register(RegisterRequest req, StreamObserver<RegisterResponse> out) {
-        String name = req.getName().trim();
-        if (name.isEmpty() || name.length() > MAX_NAME_LENGTH) {
-            invalid(out, "name is required (1-" + MAX_NAME_LENGTH + " characters)");
+        final Agent a;
+        try {
+            // Validation (name, endpoint) lives in AgentRegistryService, so REST and gRPC follow the same rules.
+            a = registry.register(req.getName(), req.getEndpoint(), new HashSet<>(req.getCapabilitiesList()));
+        } catch (IllegalArgumentException e) {
+            invalid(out, e.getMessage());
+            return;
+        } catch (DuplicateAgentException e) {
+            out.onError(Status.ALREADY_EXISTS.withDescription(e.getMessage()).asRuntimeException());
             return;
         }
-        if (!EndpointValidator.isValid(req.getEndpoint())) {
-            invalid(out, "endpoint must be a URL such as http://host:7001 (http, https, grpc or grpcs)");
-            return;
-        }
-        Agent a = registry.register(name, req.getEndpoint().trim(), new HashSet<>(req.getCapabilitiesList()));
         out.onNext(RegisterResponse.newBuilder()
                 .setAgentId(a.getAgentId())
                 .setHeartbeatIntervalSeconds(heartbeatIntervalSeconds)
@@ -58,7 +56,7 @@ public class AgentRegistryGrpcService extends AgentRegistryGrpc.AgentRegistryImp
     @Override
     public void heartbeat(HeartbeatRequest req, StreamObserver<HeartbeatResponse> out) {
         if (!validAgentId(req.getAgentId())) {
-            invalid(out, "agent_id is required");
+            invalid(out, "agent_id is required (1-" + AgentRegistryService.MAX_AGENT_ID_LENGTH + " characters)");
             return;
         }
         if (registry.heartbeat(req.getAgentId()).isEmpty()) {
@@ -73,7 +71,7 @@ public class AgentRegistryGrpcService extends AgentRegistryGrpc.AgentRegistryImp
     @Override
     public void deregister(DeregisterRequest req, StreamObserver<DeregisterResponse> out) {
         if (!validAgentId(req.getAgentId())) {
-            invalid(out, "agent_id is required");
+            invalid(out, "agent_id is required (1-" + AgentRegistryService.MAX_AGENT_ID_LENGTH + " characters)");
             return;
         }
         out.onNext(DeregisterResponse.newBuilder().setRemoved(registry.deregister(req.getAgentId())).build());
@@ -89,7 +87,7 @@ public class AgentRegistryGrpcService extends AgentRegistryGrpc.AgentRegistryImp
     }
 
     private static boolean validAgentId(String agentId) {
-        return agentId != null && !agentId.isBlank() && agentId.length() <= MAX_AGENT_ID_LENGTH;
+        return AgentRegistryService.isValidAgentId(agentId);
     }
 
     private static void invalid(StreamObserver<?> out, String message) {

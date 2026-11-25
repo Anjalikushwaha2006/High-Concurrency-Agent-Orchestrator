@@ -171,3 +171,9 @@ REST (`/api/agents`) and gRPC both use `AgentRegistryService`, so an agent regis
 ### Integration notes
 * Any `@SpringBootTest` should set `grpc.server.port=-1` (or provide the env var) so tests do not open a port.
 * Two nodes on the same machine need different `GRPC_SERVER_PORT` values.
+
+### Registry rules (second review round)
+* **Validation lives in `AgentRegistryService.register(...)`**, so REST and gRPC follow the same rules. For REST this means `endpoint` is now **required** (a valid URL) as well as `agentName`; invalid input gives **HTTP 400**.
+* **Duplicate ids are rejected**, never overwritten: REST gives **HTTP 409**, gRPC `ALREADY_EXISTS` (gRPC ids are generated, so this only happens for REST ids you choose yourself). An id becomes free again after deregistering.
+* **The registry only hands out copies** (`find`, `all`, `snapshot`, `heartbeat`, and the REST response), so a caller can never change a stored agent. `Agent.getCapabilities()` is an unmodifiable set.
+* `DemoAgent` checks `heartbeat.isAlive()` after waiting 3 seconds and prints a warning if the thread did not stop, before deregistering and closing the client.

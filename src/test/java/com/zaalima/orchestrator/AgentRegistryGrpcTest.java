@@ -163,4 +163,52 @@ class AgentRegistryGrpcTest {
         var client = client(KEY);
         assertEquals(Status.Code.NOT_FOUND, codeOf(() -> client.heartbeat("does-not-exist")));
     }
+
+    // ---------- agent id length limit (128) ----------
+
+    @Test
+    void agentIdLongerThan128CharactersIsInvalidArgument() {
+        var client = client(KEY);
+        String tooLong = "a".repeat(129);
+        assertEquals(Status.Code.INVALID_ARGUMENT, codeOf(() -> client.heartbeat(tooLong)));
+        assertEquals(Status.Code.INVALID_ARGUMENT, codeOf(() -> client.deregister(tooLong)));
+    }
+
+    @Test
+    void agentIdOfExactly128CharactersIsAcceptedAsFormat() {
+        var client = client(KEY);
+        String maxLength = "a".repeat(128);
+        assertEquals(Status.Code.NOT_FOUND, codeOf(() -> client.heartbeat(maxLength)));   // valid format, just unknown
+        assertFalse(client.deregister(maxLength));                                       // valid format, nothing to remove
+    }
+
+    // ---------- wrong key on EVERY call, including register ----------
+
+    @Test
+    void wrongKeyIsRejectedOnRegisterAndNothingGetsRegistered() {
+        var wrong = client("WRONG");
+        assertEquals(Status.Code.UNAUTHENTICATED,
+                codeOf(() -> wrong.register("sneaky-agent", "http://localhost:7001", List.of("x"))));
+
+        var good = client(KEY);
+        assertTrue(good.listAgents().isEmpty(), "a rejected registration must not create an agent");
+    }
+
+    @Test
+    void wrongKeyIsRejectedOnHeartbeatAndDeregisterOfARealAgent() {
+        var good = client(KEY);
+        var reg = good.register("real-agent", "http://localhost:7001", List.of());
+
+        var wrong = client("WRONG");
+        assertEquals(Status.Code.UNAUTHENTICATED, codeOf(() -> wrong.heartbeat(reg.getAgentId())));
+        assertEquals(Status.Code.UNAUTHENTICATED, codeOf(() -> wrong.deregister(reg.getAgentId())));
+        assertEquals(1, good.listAgents().size(), "the agent must still be registered");
+    }
+
+    @Test
+    void emptyKeyIsRejectedOnRegister() {
+        var empty = client("");
+        assertEquals(Status.Code.UNAUTHENTICATED,
+                codeOf(() -> empty.register("a", "http://localhost:7001", List.of())));
+    }
 }

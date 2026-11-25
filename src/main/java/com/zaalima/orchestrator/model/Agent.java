@@ -1,7 +1,9 @@
 package com.zaalima.orchestrator.model;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * An agent known to the orchestrator.
@@ -75,7 +77,9 @@ public class Agent {
     }
 
     public void setCapabilities(Set<String> capabilities) {
-        this.capabilities = capabilities == null ? Set.of() : Set.copyOf(capabilities);
+        this.capabilities = capabilities == null
+                ? Set.of()
+                : capabilities.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableSet());
     }
 
     public Instant getRegisteredAt() {
@@ -92,5 +96,19 @@ public class Agent {
 
     public void setLastHeartbeat(Instant lastHeartbeat) {
         this.lastHeartbeat = lastHeartbeat;
+    }
+
+    /**
+     * An independent copy. The registry only ever hands out copies, so nobody can change the stored agent
+     * through a returned object. (Strings and Instants are immutable and capabilities is an unmodifiable set,
+     * so copying the references is a complete copy.)
+     */
+    public Agent copy() {
+        Agent c = new Agent(agentId, agentName, agentType, status);
+        c.endpoint = endpoint;
+        c.capabilities = capabilities;
+        c.registeredAt = registeredAt;
+        c.lastHeartbeat = lastHeartbeat;
+        return c;
     }
 }
