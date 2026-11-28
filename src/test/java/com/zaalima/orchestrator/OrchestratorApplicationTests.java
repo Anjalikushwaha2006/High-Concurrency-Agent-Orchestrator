@@ -1,5 +1,4 @@
-
-package com.zaalima.orchestrator;
+﻿package com.zaalima.orchestrator;
 
 import com.zaalima.orchestrator.service.AgentTaskService;
 
@@ -16,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SpringBootTest
+@SpringBootTest(properties = "grpc.server.port=-1")
 class OrchestratorApplicationTests {
 
     private static final Logger logger =

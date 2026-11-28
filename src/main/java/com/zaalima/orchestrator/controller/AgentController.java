@@ -1,34 +1,42 @@
-
 package com.zaalima.orchestrator.controller;
 
 import com.zaalima.orchestrator.model.Agent;
-import org.springframework.web.bind.annotation.*;
-import java.util.UUID;
+import com.zaalima.orchestrator.service.AgentRegistryService;
+import com.zaalima.orchestrator.service.DuplicateAgentException;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
+/** REST front door. It has no data of its own: everything lives in the shared AgentRegistryService. */
 @RestController
 @RequestMapping("/api/agents")
 public class AgentController {
 
-    private final Map<String, Agent> agents = new ConcurrentHashMap<>();
+    private final AgentRegistryService registry;
 
+    public AgentController(AgentRegistryService registry) {
+        this.registry = registry;
+    }
+
+    /** 400 if name/endpoint/id is invalid, 409 if the agent id is already registered. */
     @PostMapping("/register")
     public Agent registerAgent(@RequestBody Agent agent) {
-
-        if (agent.getAgentId() == null || agent.getAgentId().isBlank()) {
-            agent.setAgentId(UUID.randomUUID().toString());
+        try {
+            return registry.register(agent);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (DuplicateAgentException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         }
-
-        agent.setStatus("ACTIVE");
-        agents.put(agent.getAgentId(), agent);
-
-        return agent;
     }
 
     @GetMapping
     public Map<String, Agent> getAllAgents() {
-        return agents;
+        return registry.snapshot();
     }
 }
-

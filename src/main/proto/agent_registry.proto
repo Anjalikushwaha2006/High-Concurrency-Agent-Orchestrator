@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package orchestrator.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "com.zaalima.orchestrator.grpc";
+
+// AgentRegistry: the front door agents use to join the orchestrator cluster.
+//
+// Authentication: every call must carry the gRPC metadata header
+//   x-registration-key: <shared key>
+// or the server answers UNAUTHENTICATED.
+//
+// Versioning rule: never change or reuse a field number once released.
+// Add new fields with new numbers; the package name (v1) changes only for breaking changes.
+service AgentRegistry {
+  // An agent announces itself. Returns the id it must use for all later calls.
+  // Errors: INVALID_ARGUMENT (blank name/endpoint), UNAUTHENTICATED.
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+
+  // "I'm still alive." Agents call this every heartbeat_interval_seconds.
+  // Errors: NOT_FOUND (unknown/expired agent_id -> agent should re-register).
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+
+  // Graceful leave. Idempotent: removing an unknown id returns removed=false, not an error.
+  rpc Deregister(DeregisterRequest) returns (DeregisterResponse);
+
+  // Read-only view of all currently registered agents (used by dashboards / load balancer).
+  rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse);
+}
+
+message RegisterRequest {
+  string name = 1;                    // human-readable, e.g. "analytics-agent"
+  string endpoint = 2;                // where the orchestrator can reach the agent, e.g. "http://host:7001"
+  repeated string capabilities = 3;   // e.g. ["analytics", "user-profile"]
+}
+
+message RegisterResponse {
+  string agent_id = 1;
+  int32 heartbeat_interval_seconds = 2;
+}
+
+message HeartbeatRequest { string agent_id = 1; }
+message HeartbeatResponse { bool acknowledged = 1; }
+
+message DeregisterRequest { string agent_id = 1; }
+message DeregisterResponse { bool removed = 1; }
+
+message ListAgentsRequest {}
+
+message AgentInfo {
+  string agent_id = 1;
+  string name = 2;
+  string endpoint = 3;
+  repeated string capabilities = 4;
+  google.protobuf.Timestamp registered_at = 5;
+  google.protobuf.Timestamp last_heartbeat = 6;
+}
+
+message ListAgentsResponse { repeated AgentInfo agents = 1; }
