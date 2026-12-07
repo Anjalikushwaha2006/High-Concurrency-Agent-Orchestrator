@@ -34,6 +34,9 @@ public class NodeLoadBalancerService {
                 .filter(agent ->
                         agent.getEndpoint() != null
                                 && !agent.getEndpoint().isBlank())
+                // only HTTP(S) nodes can receive routed payloads (gRPC agents are skipped)
+                .filter(agent -> agent.getEndpoint().startsWith("http://")
+                        || agent.getEndpoint().startsWith("https://"))
                 .toList();
 
         Agent selectedAgent = availableAgents.stream()
