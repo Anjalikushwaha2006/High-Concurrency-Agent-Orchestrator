@@ -81,6 +81,7 @@ docker run -d --name redis-server -p 6379:6379 redis
 ## 8. Project Goal
 
 To develop a high-performance and scalable autonomous agent orchestration system using modern Java technologies, concurrency mechanisms, and distributed communication.
+
 ## 9. Docker Compose Deployment (Week 4)
 
 ### Prerequisites
