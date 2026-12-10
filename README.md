@@ -81,3 +81,60 @@ docker run -d --name redis-server -p 6379:6379 redis
 ## 8. Project Goal
 
 To develop a high-performance and scalable autonomous agent orchestration system using modern Java technologies, concurrency mechanisms, and distributed communication.
+## 9. Docker Compose Deployment (Week 4)
+
+### Prerequisites
+
+- Docker Desktop installed and running.
+- Git installed.
+
+### Configure Registration Key
+
+Generate a temporary registration key in PowerShell:
+
+```powershell
+$env:ORCHESTRATOR_REGISTRATION_KEY = [guid]::NewGuid().ToString("N")
+```
+
+### Build and Start Services
+
+```powershell
+docker compose config
+docker compose up -d --build
+```
+
+### Verify Deployment
+
+Check the running containers:
+
+```powershell
+docker compose ps
+```
+
+Check orchestrator health:
+
+```powershell
+Invoke-RestMethod http://localhost:8080/actuator/health
+```
+
+Check Redis connectivity:
+
+```powershell
+docker compose exec redis redis-cli ping
+```
+
+Expected Redis response: `PONG`.
+
+### View Logs
+
+```powershell
+docker compose logs
+```
+
+### Stop Services
+
+```powershell
+docker compose down
+```
+
+Docker Compose starts the Spring Boot orchestrator and Redis together. The orchestrator waits for Redis to become healthy before starting.
