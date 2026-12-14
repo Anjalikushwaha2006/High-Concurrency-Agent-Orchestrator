@@ -1,6 +1,7 @@
 package com.zaalima.orchestrator;
 
 import com.zaalima.orchestrator.service.ExternalAgentGatewayService;
+import io.github.resilience4j.bulkhead.Bulkhead;
 import io.github.resilience4j.bulkhead.BulkheadFullException;
 import io.github.resilience4j.bulkhead.BulkheadRegistry;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
@@ -78,13 +79,17 @@ class ResilienceFailureIsolationTest {
     }
 
     @Test
-    void testTimeoutTriggersTimeLimiterFallback() throws Exception {
+    void testTimeoutTriggersTimeLimiterFallbackAndReleasesBulkheadPermit() throws Exception {
+        Bulkhead bh = bulkheadRegistry.bulkhead(ExternalAgentGatewayService.INSTANCE_NAME);
+        int maxPermits = bh.getBulkheadConfig().getMaxConcurrentCalls();
+
         String timeoutResponse = gatewayService
                 .invokeExternalAgent("agent-slow", "heavy-task", false, 3500)
                 .get(6, TimeUnit.SECONDS);
 
         assertTrue(timeoutResponse.startsWith("FALLBACK | Agent=agent-slow"));
         assertTrue(timeoutResponse.contains("TimeoutException"));
+        assertEquals(maxPermits, bh.getMetrics().getAvailableConcurrentCalls());
     }
 
     @Test
@@ -128,5 +133,23 @@ class ResilienceFailureIsolationTest {
         for (CompletableFuture<String> future : saturatingCalls) {
             assertTrue(future.get(5, TimeUnit.SECONDS).startsWith("SUCCESS | Held-"));
         }
+    }
+
+    @Test
+    void testUnexpectedExceptionReleasesPermissionsCleanly() throws Exception {
+        Bulkhead bh = bulkheadRegistry.bulkhead(ExternalAgentGatewayService.INSTANCE_NAME);
+        int maxPermits = bh.getBulkheadConfig().getMaxConcurrentCalls();
+
+        String fallback = gatewayService.executeProtectedAgentCall(
+                "agent-unexpected",
+                "bad-task",
+                () -> {
+                    throw new IllegalStateException("Simulated unexpected runtime failure");
+                }
+        ).get(5, TimeUnit.SECONDS);
+
+        assertTrue(fallback.startsWith("FALLBACK | Agent=agent-unexpected"));
+        assertTrue(fallback.contains("IllegalStateException"));
+        assertEquals(maxPermits, bh.getMetrics().getAvailableConcurrentCalls());
     }
 }
