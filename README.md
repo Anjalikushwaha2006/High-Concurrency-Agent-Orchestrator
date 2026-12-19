@@ -42,6 +42,21 @@ The High-Concurrency Agent Orchestrator is a Java-based backend application desi
 - Distributed locking development.
 - Component integration and testing.
 
+### Week 3 – Dynamic Load Balancing
+
+- Dynamic least-utilized-node load balancing.
+- Task routing based on node utilization.
+- Payload routing and handling.
+- Load-balancing integration and unit testing.
+
+### Week 4 – Docker Deployment
+
+- Multi-stage Dockerfile configuration.
+- Docker Compose setup for the Spring Boot application and Redis.
+- Redis health checks and service dependency configuration.
+- Container build and deployment verification.
+- README deployment documentation.
+
 ## 5. System Modules
 
 - **Agent Management:** Handles agent registration and management.
@@ -81,3 +96,134 @@ docker run -d --name redis-server -p 6379:6379 redis
 ## 8. Project Goal
 
 To develop a high-performance and scalable autonomous agent orchestration system using modern Java technologies, concurrency mechanisms, and distributed communication.
+
+## 9. Docker Compose Deployment (Week 4)
+
+### Prerequisites
+
+- Docker Desktop installed and running.
+- Git installed.
+
+### Configure Registration Key
+
+Generate a temporary registration key in PowerShell:
+
+```powershell
+$env:ORCHESTRATOR_REGISTRATION_KEY = [guid]::NewGuid().ToString("N")
+```
+
+### Build and Start Services
+
+```powershell
+docker compose config
+docker compose up -d --build
+```
+
+### Verify Deployment
+
+Check the running containers:
+
+```powershell
+docker compose ps
+```
+
+Check orchestrator health:
+
+```powershell
+Invoke-RestMethod http://localhost:8080/actuator/health
+```
+
+Check Redis connectivity:
+
+```powershell
+docker compose exec redis redis-cli ping
+```
+
+Expected Redis response: `PONG`.
+
+### View Logs
+
+```powershell
+docker compose logs
+```
+
+### Stop Services
+
+```powershell
+docker compose down
+```
+
+Docker Compose starts the Spring Boot orchestrator and Redis together. The orchestrator waits for Redis to become healthy before starting.
+
+## 10. Docker Deployment Troubleshooting
+
+### 1. Check Container Status
+
+If the application does not start, check the container status:
+
+```powershell
+docker compose ps
+```
+
+### 2. Check Application Logs
+
+To identify application startup errors:
+
+```powershell
+docker compose logs orchestrator
+```
+
+To check Redis logs:
+
+```powershell
+docker compose logs redis
+```
+
+### 3. Verify Application Health
+
+Check whether the orchestrator is running:
+
+```powershell
+Invoke-RestMethod http://localhost:8080/actuator/health
+```
+
+The expected response should show:
+
+```json
+{
+  "status": "UP"
+}
+```
+
+### 4. Verify Redis Connectivity
+
+Run:
+
+```powershell
+docker compose exec redis redis-cli ping
+```
+
+Expected response: `PONG`.
+
+### 5. Restart the Deployment
+
+To stop the containers:
+
+```powershell
+docker compose down
+```
+
+To rebuild and start the services:
+
+```powershell
+docker compose up -d --build
+```
+
+### 6. Registration Key Configuration
+
+If the orchestrator fails because the registration key is missing, configure it in PowerShell before starting Docker Compose:
+
+```powershell
+$env:ORCHESTRATOR_REGISTRATION_KEY = [guid]::NewGuid().ToString("N")
+docker compose up -d --build
+```
