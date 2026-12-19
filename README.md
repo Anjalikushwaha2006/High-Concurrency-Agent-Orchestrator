@@ -14,6 +14,9 @@ The High-Concurrency Agent Orchestrator is a Java-based backend application desi
 - Redis Pub/Sub
 - Docker
 - Git and GitHub
+- Resilience4j (CircuitBreaker, Bulkhead, TimeLimiter)
+- Spring Boot Actuator and Micrometer (monitoring)
+- JUnit 5 and JFR (testing and pinning detection)
 
 ## 3. Project Objectives
 
@@ -42,20 +45,24 @@ The High-Concurrency Agent Orchestrator is a Java-based backend application desi
 - Distributed locking development.
 - Component integration and testing.
 
-### Week 3 – Dynamic Load Balancing
+### Week 3 – Load Balancing, Resilience, Virtual Thread Testing and Monitoring
 
-- Dynamic least-utilized-node load balancing.
-- Task routing based on node utilization.
-- Payload routing and handling.
-- Load-balancing integration and unit testing.
+- Dynamic least-utilized-node load balancing and payload routing.
+- Resilience4j fault tolerance: CircuitBreaker, Bulkhead and TimeLimiter.
+- Virtual thread safety tests: concurrent execution, shutdown, exception isolation and timeouts (6 tests).
+- Thread pinning tests using JFR: `synchronized` produced pinned events, `ReentrantLock` produced none.
+- Memory test: 10,000 virtual threads with about 11 platform threads and stable heap.
+- Monitoring endpoints (`/api/monitoring/summary`, `/api/monitoring/nodes`) and Micrometer metrics under `/actuator/metrics`.
+- Integration tests with 1,000 concurrent requests over real HTTP.
+- Report: `docs/week3-virtual-thread-report.md`.
 
-### Week 4 – Docker Deployment
+### Week 4 – Deployment, Benchmarking and Dashboard
 
-- Multi-stage Dockerfile configuration.
-- Docker Compose setup for the Spring Boot application and Redis.
+- Multi-stage Dockerfile and Docker Compose for the orchestrator and Redis.
 - Redis health checks and service dependency configuration.
-- Container build and deployment verification.
-- README deployment documentation.
+- Virtual vs platform thread performance benchmark and report.
+- Interactive terminal dashboard with live telemetry.
+- Operational structure, evaluation roadmap and scoring matrices in `docs/`.
 
 ## 5. System Modules
 
@@ -64,6 +71,9 @@ The High-Concurrency Agent Orchestrator is a Java-based backend application desi
 - **Concurrency Management:** Supports concurrent operations using Java concurrency features.
 - **Messaging System:** Uses Redis Pub/Sub for asynchronous event communication.
 - **Distributed Coordination:** Supports coordination between multiple agents.
+- **Resilience Layer:** Resilience4j CircuitBreaker, Bulkhead and TimeLimiter protect node calls.
+- **Monitoring:** Actuator and Micrometer metrics plus monitoring REST endpoints.
+- **Terminal Dashboard:** Interactive live view of orchestrator telemetry.
 
 ## 6. Project Structure
 
@@ -227,3 +237,20 @@ If the orchestrator fails because the registration key is missing, configure it 
 $env:ORCHESTRATOR_REGISTRATION_KEY = [guid]::NewGuid().ToString("N")
 docker compose up -d --build
 ```
+
+## 11. Performance Benchmark: Virtual vs Platform Threads (Week 4)
+
+Test: `ThreadModelBenchmarkTest`. Platform pool = 200 threads. IO-bound task = 100 ms sleep.
+
+| Workload | Tasks | Virtual (ms) | Platform (ms) | Speed-up |
+|---|---|---|---|---|
+| IO-bound | 100 | 102 | 116 | 1.1x |
+| IO-bound | 1,000 | 116 | 527 | 4.5x |
+| IO-bound | 10,000 | 487 | 5,027 | 10.3x |
+| CPU-bound | 1,000 | 6,408 | 6,293 | about equal |
+
+Virtual threads handle 10,000 blocking tasks with about 12 JVM threads, while the platform pool needs 212. For CPU-bound work both are limited by CPU cores, so there is no gain.
+
+Run the benchmark (Redis not required): `./mvnw -Dtest=ThreadModelBenchmarkTest test`
+
+Full report: `docs/week4-performance-benchmark.md`
