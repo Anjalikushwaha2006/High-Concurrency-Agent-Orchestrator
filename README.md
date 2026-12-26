@@ -254,3 +254,13 @@ Virtual threads handle 10,000 blocking tasks with about 12 JVM threads, while th
 Run the benchmark (Redis not required): `./mvnw -Dtest=ThreadModelBenchmarkTest test`
 
 Full report: `docs/week4-performance-benchmark.md`
+
+## 12. Terminal Dashboard (Week 4)
+
+Interactive terminal dashboard showing live Virtual Thread counts, JVM carrier platform threads, heap memory usage, registered cluster agents, and Resilience4j circuit breaker and bulkhead health, with interactive burst and failure-probe controls.
+
+Run (Windows PowerShell):
+
+    .\mvnw.cmd spring-boot:run "-Dspring-boot.run.jvmArguments=--enable-preview" "-Dspring-boot.run.arguments=--orchestrator.dashboard.enabled=true" "-Dmaven.compiler.release=22"
+
+Java note: the project targets Java 21 (`pom.xml`). This command was tested on JDK 22, where `-Dmaven.compiler.release=22` is needed because preview features only run on the same Java version they were compiled for. On JDK 21, omit the `-Dmaven.compiler.release=22` part. This was not tested on JDK 21.
